@@ -1,0 +1,66 @@
+{
+ "LIVE_S2_paid_order_reopened": {
+  "buyer_sees": "We could not load the payment form for this order. No replacement order was created. Please contact advisor@longevitylifeacademy.com before retrying payment.",
+  "details_calls": 3
+ },
+ "LIVE_S3_returning_buyer_dead_order": {
+  "A_reload_buyer_sees": "Your existing order is still being confirmed. We have not loaded a payment form or created another order.  Please contact advisor@longevitylifeacademy.com to verify this order before attempting another enrollment or payment.",
+  "B_reenroll_card_form": false,
+  "B_reenroll_buyer_sees": "Your existing order is still being confirmed. We have not loaded a payment form or created another order.  Please contact advisor@longevitylifeacademy.com to verify this order before attempting another enrollment or payment.",
+  "new_orders_created": 0,
+  "details_order_ids": [
+   "8000",
+   "8000",
+   "8000"
+  ]
+ },
+ "LIVE_S4_young_order_pending": {
+  "buyer_sees": "Your existing order is still being confirmed. We have not loaded a payment form or created another order.  Please contact advisor@longevitylifeacademy.com to verify this order before attempting another enrollment or payment.",
+  "ids_kept": true,
+  "has_try_again": 0
+ },
+ "LIVE_S5_service_stalls_52s": {
+  "buyer_sees": "Preparing your secure payment... Secure checkout by Airwallex. Usually ready in a few seconds. | Preparing your secure payment...",
+  "loading_block_visible": true,
+  "loading_text": "Preparing your secure payment...",
+  "details_calls": 1,
+  "has_try_again": 0
+ },
+ "LIVE_S7_tap_December_tab_then_Continue": {
+  "class_booked": 171182,
+  "semester": 2401,
+  "start_shown": "Sun Jan 10, 2027 · 9:00 PM E"
+ },
+ "BRANCH_S2_paid_order_reopened": {
+  "buyer_sees": "The first payment for this order has already been paid. Do not pay again. Your order number is 8000.",
+  "details_calls": 1
+ },
+ "BRANCH_S3_returning_buyer_dead_order": {
+  "A_reload_buyer_sees": "Your seat reservation timed out before payment. Nothing has been charged. Your details are saved. Reserve my seat again",
+  "B_reenroll_card_form": true,
+  "B_reenroll_buyer_sees": "MOCK CARD FORM dropIn",
+  "new_orders_created": 1,
+  "details_order_ids": [
+   "8000",
+   "8000",
+   "9001"
+  ]
+ },
+ "BRANCH_S4_young_order_pending": {
+  "buyer_sees": "Your existing order is still being confirmed. We have not loaded a payment form or created another order. Try again  If this continues, contact advisor@longevitylifeacademy.com to verify this order before attempting another enroll",
+  "ids_kept": true,
+  "has_try_again": 1
+ },
+ "BRANCH_S5_service_stalls_52s": {
+  "buyer_sees": "We could not reach the secure payment service. Nothing has been charged and your seat is still reserved. Try again",
+  "loading_block_visible": false,
+  "loading_text": "",
+  "details_calls": 3,
+  "has_try_again": 1
+ },
+ "BRANCH_S7_tap_December_tab_then_Continue": {
+  "class_booked": 170773,
+  "semester": 2397,
+  "start_shown": "Wed Dec 9, 2026 · 1:00 PM ES"
+ }
+}

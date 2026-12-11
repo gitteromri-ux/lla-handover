@@ -1,0 +1,274 @@
+From cd3d54c9ccac4b253169e10af5f286d801736cbb Mon Sep 17 00:00:00 2001
+From: gitteromri-ux <271020306+gitteromri-ux@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 07:15:15 +0000
+Subject: [PATCH 1/4] Checkout: recognise eTeacher's actual 'already paid'
+ reply so a paid order shows 'already paid' (one line)
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+(cherry picked from commit eae8b667bf8014a9a42bcf21f4adf8cbf8e796da)
+---
+ checkout.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/checkout.html b/checkout.html
+index 3603caa..19c9ccc 100644
+--- a/checkout.html
++++ b/checkout.html
+@@ -1157,7 +1157,7 @@ async function initAirwallex(){
+         throw new Error('CHECKOUT_DETAILS_UNAVAILABLE');
+       }
+       raw = await r.text();
+-      if (r.status === 500 && String(raw).trim() === 'Error parsing response. Content: Order first payment has been paid!.') {
++      if (r.status === 500 && /Order first payment has been paid/i.test(String(raw))) {
+         var paidLoading = document.getElementById('awx-loading'); if (paidLoading) paidLoading.style.display = 'none';
+         document.getElementById('awx-dropin').innerHTML = '<div role="status" style="padding:18px 4px;line-height:1.55">The first payment for this order has already been paid. Do not pay again. Your order number is <strong>' + String(ids.orderid).replace(/[^0-9]/g, '') + '</strong>.</div>';
+         document.getElementById('proceed').style.display = 'none';
+-- 
+2.43.0
+
+
+From 06c5c0c4ed287476c1badeae640f6715c82ba57b Mon Sep 17 00:00:00 2001
+From: gitteromri-ux <271020306+gitteromri-ux@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 12:52:44 +0000
+Subject: [PATCH 2/4] Checkout: plain message when bank verification fails (not
+ charged, press Pay again); card fields kept
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+(cherry picked from commit 0a8396bd6c5362aadab2b8fde5ed3de206ea7c1d)
+---
+ checkout.html | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/checkout.html b/checkout.html
+index 19c9ccc..4debcd9 100644
+--- a/checkout.html
++++ b/checkout.html
+@@ -1515,6 +1515,11 @@ async function initAirwallex(){
+         try { sessionStorage.setItem('lla_noskip_'+ids.orderid,'1'); } catch(_e){}
+         try { var _pc2 = _awxOpts.payment_consent || {}; el.update({ recurringOptions: { next_triggered_by: _pc2.next_triggered_by || 'merchant', merchant_trigger_reason: _pc2.merchant_trigger_reason || 'unscheduled', currency: _awxOpts.currency || 'USD' } }); } catch(_e){ try { console.warn('AWX_UPDATE_FAILED', String(_e && _e.message)); } catch(_e2){} }
+       }
++      if (String(_er.code || '') === 'authentication_declined') {
++        /* 10 Dec 2026: bank verification did not go through. Plain words: not charged, try again. Card fields stay. */
++        setStatus('Your bank did not confirm this payment, so you were not charged. Press Pay again and approve it in your bank app or text message, or use another card.', '#c33');
++        return;
++      }
+       if (_msg) {
+         setStatus(_msg + ' You can correct the details or use another card.', '#c33');
+         return;
+-- 
+2.43.0
+
+
+From f9a946fd3471944d51427e06e79642183d04b4b4 Mon Sep 17 00:00:00 2001
+From: gitteromri-ux <271020306+gitteromri-ux@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 12:41:48 +0000
+Subject: [PATCH 3/4] Enroll popup: month tab tap selects that month's first
+ available date
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>
+(cherry picked from commit b6b56d1e816e83c87c64c2fc8e79ac98eee1a2aa)
+---
+ index.html | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/index.html b/index.html
+index 48d63fe..1d8f1c3 100644
+--- a/index.html
++++ b/index.html
+@@ -15839,7 +15839,7 @@ a.lg-buy:hover{transform:translateY(-2px);box-shadow:0 18px 46px rgba(16,185,129
+         Array.prototype.slice.call(sel.querySelectorAll('option[data-start]')).forEach(function(o){var et=o.getAttribute('data-et');o.textContent=o.getAttribute('data-mon')+' '+o.getAttribute('data-day')+', '+et.replace(/\s*(AM|PM)/i,function(_,x){return x.toLowerCase();})+' - '+endTime(et)+' | ET'+(o.hasAttribute('data-soldout')?' · SOLD OUT':'');});
+         sel.addEventListener('change',syncCard);
+         function render(){
+-          tabs.innerHTML='';months.forEach(function(m){var b=document.createElement('button');b.type='button';b.className='dp-tab'+(m===cur?' on':'');b.setAttribute('role','tab');b.textContent=m;b.addEventListener('click',function(){cur=m;render();});tabs.appendChild(b);});
++          tabs.innerHTML='';months.forEach(function(m){var b=document.createElement('button');b.type='button';b.className='dp-tab'+(m===cur?' on':'');b.setAttribute('role','tab');b.textContent=m;b.addEventListener('click',function(){cur=m;var so=sel.options[sel.selectedIndex];if(!so||so.getAttribute('data-month')!==m){var f=opts.filter(function(o){return o.getAttribute('data-month')===m&&!o.disabled&&!o.hasAttribute('data-soldout');});f=f.filter(function(o){return o.getAttribute('data-start')>=today;})[0]||f[0];if(f){sel.value=f.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}}render();});tabs.appendChild(b);});
+           list.innerHTML='';
+           opts.filter(function(o){return o.getAttribute('data-month')===cur;}).forEach(function(o){
+             var soldout=o.hasAttribute('data-soldout'),on=!o.disabled&&sel.value===o.value;var c=document.createElement('button');c.type='button';c.className='dp-card'+(on?' on':'');c.disabled=o.disabled;c.setAttribute('role','radio');c.setAttribute('aria-checked',on?'true':'false');if(o.disabled)c.setAttribute('aria-disabled','true');
+@@ -15983,7 +15983,7 @@ a.lg-buy:hover{transform:translateY(-2px);box-shadow:0 18px 46px rgba(16,185,129
+         Array.prototype.slice.call(sel.querySelectorAll('option[data-start]')).forEach(function(o){var et=o.getAttribute('data-et');o.textContent=o.getAttribute('data-mon')+' '+o.getAttribute('data-day')+', '+et.replace(/\s*(AM|PM)/i,function(_,x){return x.toLowerCase();})+' - '+endTime(et)+' | ET'+(o.hasAttribute('data-soldout')?' · SOLD OUT':'');});
+         sel.addEventListener('change',syncCard);
+         function render(){
+-          tabs.innerHTML='';months.forEach(function(m){var b=document.createElement('button');b.type='button';b.className='dp-tab'+(m===cur?' on':'');b.setAttribute('role','tab');b.textContent=m;b.addEventListener('click',function(){cur=m;render();});tabs.appendChild(b);});
++          tabs.innerHTML='';months.forEach(function(m){var b=document.createElement('button');b.type='button';b.className='dp-tab'+(m===cur?' on':'');b.setAttribute('role','tab');b.textContent=m;b.addEventListener('click',function(){cur=m;var so=sel.options[sel.selectedIndex];if(!so||so.getAttribute('data-month')!==m){var f=opts.filter(function(o){return o.getAttribute('data-month')===m&&!o.disabled&&!o.hasAttribute('data-soldout');});f=f.filter(function(o){return o.getAttribute('data-start')>=today;})[0]||f[0];if(f){sel.value=f.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}}render();});tabs.appendChild(b);});
+           list.innerHTML='';
+           opts.filter(function(o){return o.getAttribute('data-month')===cur;}).forEach(function(o){
+             var soldout=o.hasAttribute('data-soldout'),on=!o.disabled&&sel.value===o.value;var c=document.createElement('button');c.type='button';c.className='dp-card'+(on?' on':'');c.disabled=o.disabled;c.setAttribute('role','radio');c.setAttribute('aria-checked',on?'true':'false');if(o.disabled)c.setAttribute('aria-disabled','true');
+-- 
+2.43.0
+
+
+From 28bc8ec5ca742f8415dac5e2f6b1c13a62d32136 Mon Sep 17 00:00:00 2001
+From: "Claude (GiTA)" <claude@gita.local>
+Date: Fri, 11 Dec 2026 10:44:21 +0200
+Subject: [PATCH 4/4] Checkout: returning buyers get a live order and a card
+ form; paid order shows confirmation after reload; payment-service stall ends
+ with Try again (NOT RELEASED, staged for Omri)
+
+- eteacher-ecomm.js stageLead: an order older than 9 min, or one this device already paid, is released when the buyer enrolls again (was: same dead order reused for the life of the tab)
+- checkout.html: timed-out order -> 'Reserve my seat again' with details saved; young pending order -> Try again
+- checkout.html: /api/checkout/details read gets a 15 s limit per attempt + Try again (was: no time limit)
+- checkout.html: completed payment remembered 24 h on the device -> confirmation on reload/reopen, no form, no error
+- includes unreleased branch fixes: paid-order reply match (eae8b66), bank-verification wording (0a8396b), month tab selects date (b6b56d1)
+No tracking file, price, order payload, Airwallex options or CRM report is changed.
+---
+ checkout.html         | 72 +++++++++++++++++++++++++++++++++++++++++--
+ nov/eteacher-ecomm.js | 14 ++++++++-
+ 2 files changed, 82 insertions(+), 4 deletions(-)
+
+diff --git a/checkout.html b/checkout.html
+index 4debcd9..2b37ed2 100644
+--- a/checkout.html
++++ b/checkout.html
+@@ -920,6 +920,22 @@ function finishPaymentReport(info, report){
+   setStatus(message, accepted ? '#0a7' : '#9a5200');
+   showDone(info);
+ }
++/* 11 Dec 2026: a completed payment is remembered on this device for 24 hours (order number and amount only).
++ * A buyer who reloads or reopens this page after paying sees the same confirmation, never a payment form
++ * or an error. Display only: no event is sent, no CRM call is made, nothing about paying changes. */
++var LLA_PAID_KEY = 'lla_paid_v1';
++function llaPaidRead(){
++  try { var p = JSON.parse(localStorage.getItem(LLA_PAID_KEY) || 'null');
++    return (p && p.orderid && p.ts && Date.now() - Number(p.ts) < 24*60*60*1000 && (p.env || 'production') === window.LLA_ECOMM_CONFIG.env) ? p : null;
++  } catch(e){ return null; }
++}
++function llaPaidWrite(ids, amount, currency){
++  try { localStorage.setItem(LLA_PAID_KEY, JSON.stringify({ orderid: String(ids.orderid), stid: String(ids.stid), amount: Number(amount), currency: currency || 'USD', env: window.LLA_ECOMM_CONFIG.env, ts: Date.now() })); } catch(e){}
++}
++function llaPaidShow(p){
++  try { var state = document.getElementById('done-state'); if (state) state.textContent = 'Your payment was received. Please do not submit another payment.'; } catch(e){}
++  showDone({ orderid: p.orderid, amount: p.amount, currency: p.currency });
++}
+ 
+ // SOLUTION A , the CRM lead + order are created HERE, on the payment screen, and
+ // nowhere else. The details screen only validates and stages the payload, so a
+@@ -990,6 +1006,7 @@ window.LLA_RENDER_PAYPAL = function(){
+             return;
+           }
+           _paymentConfirmed = true;
++          llaPaidWrite(o.ids, o.amount, 'USD');
+           setStatus('\u2713 PayPal payment succeeded - order #' + o.ids.orderid, '#0a7');
+           try{LLA_META.track('Purchase',{value:Number(o.amount)||179,currency:'USD',content_name:'Longevity Blueprint',order_id:String(o.ids.orderid),payment_id:String(o.paymentId),content_type:'product',content_ids:[LLA_CONTENT_ID],contents:[{id:LLA_CONTENT_ID,quantity:1,item_price:Number(o.amount)||179}]});}catch(e){}
+           return window.LLA_ECOMM.reportPayment({
+@@ -1128,6 +1145,16 @@ function _llaFastStart(){
+ 
+ async function initAirwallex(){
+   try {
++    /* 11 Dec 2026: this device already paid this order (or holds a paid order and no new enrollment): show the confirmation. */
++    try {
++      var _paid0 = llaPaidRead();
++      if (_paid0) {
++        var _ids0 = null, _pend0 = false;
++        try { _ids0 = window.LLA_ECOMM.getCheckoutIds(); } catch(_e){}
++        try { _pend0 = !!(window.LLA_ECOMM.hasPendingLead && window.LLA_ECOMM.hasPendingLead()); } catch(_e){}
++        if ((_ids0 && String(_ids0.orderid) === String(_paid0.orderid)) || (!_ids0 && !_pend0)) { llaPaidShow(_paid0); return; }
++      }
++    } catch(_e){}
+     try{ LLA_META.buyer(); }catch(e){}   // snapshot buyer email before the staged lead is consumed
+     var ids = await ensureLiveOrder();
+     setStatus('Preparing your secure payment...'); llaLoadStep(2);
+@@ -1147,15 +1174,22 @@ async function initAirwallex(){
+     /* 17 Nov 2026 speed: poll the async intent quickly at first (0.3-1 s), then every 1.5 s. Same ~12 s window as before. */
+     var _llaPoll = [300, 400, 500, 700, 1000, 1500, 1500, 1500, 1500, 1500, 1500];
+     for (var _try = 1; _try <= 12 && !(d && d.Airwallex && d.Airwallex.paymentIntentId); _try++) {
++      /* 11 Dec 2026: this read had no time limit, so a stalled reply left the buyer on "Preparing your secure
++       * payment..." for good. Each attempt now ends after 15 s and is retried (same order, read only). */
++      var _dAc = (typeof AbortController === 'function') ? new AbortController() : null;
++      var _dTo = _dAc ? setTimeout(function(){ try { _dAc.abort(); } catch(_e){} }, 15000) : 0;
+       try {
+         r = await fetch('https://eteacher-leads-proxy.gitter-omri.workers.dev' + envPrefix + '/api/checkout/details', {
+           method:'POST', headers:{'Content-Type':'application/json'},
+-          body: JSON.stringify({ studentId: String(ids.stid), orderId: String(ids.orderid) })
++          body: JSON.stringify({ studentId: String(ids.stid), orderId: String(ids.orderid) }),
++          signal: _dAc ? _dAc.signal : undefined
+         });
+       } catch (networkError) {
++        try { clearTimeout(_dTo); } catch(_e){}
+         if (_try < 3) { await new Promise(function(res){ setTimeout(res, 500 * _try); }); continue; }
+         throw new Error('CHECKOUT_DETAILS_UNAVAILABLE');
+       }
++      try { clearTimeout(_dTo); } catch(_e){}
+       raw = await r.text();
+       if (r.status === 500 && /Order first payment has been paid/i.test(String(raw))) {
+         var paidLoading = document.getElementById('awx-loading'); if (paidLoading) paidLoading.style.display = 'none';
+@@ -1486,6 +1520,7 @@ async function initAirwallex(){
+         return;
+       }
+       _paymentConfirmed = true;
++      llaPaidWrite(ids, amount, currency);
+       setStatus('✓ Payment succeeded — order #' + ids.orderid, '#0a7');
+       try{LLA_META.track('Purchase',{value:Number(amount)||179,currency:currency||'USD',content_name:'Longevity Blueprint',order_id:String(ids.orderid),payment_id:String(paymentId),content_type:'product',content_ids:[LLA_CONTENT_ID],contents:[{id:LLA_CONTENT_ID,quantity:1,item_price:Number(amount)||179}]});}catch(e){}
+       // Report to CRM via our Worker (queued to /Students/SetECommercePayment)
+@@ -1551,11 +1586,42 @@ async function initAirwallex(){
+       return;
+     }
+     try { _orderReadyReject(e); } catch(err){}
++    var _llaRetryBtn = '<button type="button" onclick="location.reload()" style="display:block;width:100%;margin-top:14px;min-height:52px;border:0;border-radius:8px;background:#006EFF;color:#fff;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer">Try again</button>';
++    if (e && e.message === 'CHECKOUT_DETAILS_UNAVAILABLE') {
++      /* 11 Dec 2026: the payment service did not answer. Same order, nothing charged, one tap to retry. */
++      var _unLoading = document.getElementById('awx-loading'); if (_unLoading) _unLoading.style.display = 'none';
++      document.getElementById('awx-dropin').innerHTML =
++        '<div role="status" style="padding:18px 4px;font-size:15px;color:#0B1B33;line-height:1.55">'
++        + 'We could not reach the secure payment service. Nothing has been charged and your seat is still reserved.' + _llaRetryBtn + '</div>';
++      setStatus('');
++      document.getElementById('proceed').style.display = 'none';
++      console.warn('CHECKOUT_DETAILS_UNAVAILABLE: same order kept, retry offered');
++      return;
++    }
+     if (e && e.message === 'CHECKOUT_INTENT_PENDING') {
++      /* 11 Dec 2026: an order that still has no payment form more than 9 minutes after it was created has
++       * timed out on the server. Before, the buyer was left with "contact advisor" and this tab kept reopening
++       * the same dead order. Now the stored order is released and the buyer reserves again with details saved. */
++      var _pendAge = 0;
++      try { var _pendIds = JSON.parse(sessionStorage.getItem('lla_ecomm_ids') || 'null');
++        if (_pendIds && _pendIds.ts && ids && String(_pendIds.orderid) === String(ids.orderid)) _pendAge = Date.now() - Number(_pendIds.ts); } catch(_e){}
++      var _pendLoading = document.getElementById('awx-loading'); if (_pendLoading) _pendLoading.style.display = 'none';
++      if (_pendAge > 9 * 60 * 1000) {
++        try { sessionStorage.removeItem('lla_ecomm_ids'); sessionStorage.removeItem('lla_order_quote_v1'); sessionStorage.removeItem('lla_selected_class_v1'); } catch(_e){}
++        document.getElementById('awx-dropin').innerHTML =
++          '<div role="status" style="padding:18px 4px;font-size:15px;color:#0B1B33;line-height:1.55">'
++          + 'Your seat reservation timed out before payment. Nothing has been charged. Your details are saved.'
++          + '<a href="index.html?enroll=1" style="display:block;margin-top:14px;min-height:52px;line-height:52px;border-radius:8px;background:#006EFF;color:#fff;font-size:16px;font-weight:700;text-align:center;text-decoration:none">Reserve my seat again</a></div>';
++        setStatus('');
++        document.getElementById('proceed').style.display = 'none';
++        var _ppx = document.getElementById('paypalBox'); if (_ppx) _ppx.style.display = 'none';
++        console.warn('CHECKOUT_INTENT_PENDING: order older than 9 min without a payment form, released for a new reservation');
++        return;
++      }
+       document.getElementById('awx-dropin').innerHTML =
+         '<div role="status" style="padding:18px 4px;font-size:14px;color:#5A6472;line-height:1.55">'
+-        + 'Your existing order is still being confirmed. We have not loaded a payment form or created another order.<br><br>'
+-        + 'Please contact <a href="mailto:advisor@longevitylifeacademy.com" style="font-weight:700">advisor@longevitylifeacademy.com</a> to verify this order before attempting another enrollment or payment.</div>';
++        + 'Your existing order is still being confirmed. We have not loaded a payment form or created another order.' + _llaRetryBtn + '<br>'
++        + 'If this continues, contact <a href="mailto:advisor@longevitylifeacademy.com" style="font-weight:700">advisor@longevitylifeacademy.com</a> to verify this order before attempting another enrollment or payment.</div>';
+       setStatus('');
+       document.getElementById('proceed').style.display = 'none';
+       var _pp = document.getElementById('paypalBox'); if (_pp) _pp.style.display = 'none';
+diff --git a/nov/eteacher-ecomm.js b/nov/eteacher-ecomm.js
+index 00d9911..151265d 100644
+--- a/nov/eteacher-ecomm.js
++++ b/nov/eteacher-ecomm.js
+@@ -519,7 +519,19 @@ var BLUEPRINT_CLASSES = [{"courseId":170275,"semesterId":2395,"start":"2026-11-2
+         var oldQuote = null;
+         try { oldQuote = JSON.parse(sessionStorage.getItem('lla_order_quote_v1') || 'null'); } catch(ignore) {}
+         var priorIds = JSON.parse(sessionStorage.getItem('lla_ecomm_ids') || 'null');
+-        if ((priorIds && priorIds.buyerKey !== buyerKey(built.payload)) ||
++        /* 11 Dec 2026: a stored order is reused only while it can still be paid. The CRM stops serving an
++         * unpaid order's payment form 10 to 22 minutes after it is created, yet this tab kept sending the same
++         * buyer back to that order for as long as the tab stayed open: no card form, no way to pay. An order
++         * older than 9 minutes, or one this device already paid, is released here so that a buyer who enrolls
++         * again gets a new order. Applies only to a new enrollment; explicit order links are untouched. */
++        var staleOrder = false;
++        try {
++          var paidRec = JSON.parse(localStorage.getItem('lla_paid_v1') || 'null');
++          staleOrder = !!(priorIds && !explicit.get('orderid') && (
++            (priorIds.ts && Date.now() - Number(priorIds.ts) > 9 * 60 * 1000) ||
++            (paidRec && String(paidRec.orderid) === String(priorIds.orderid))));
++        } catch(ignore) {}
++        if (staleOrder || (priorIds && priorIds.buyerKey !== buyerKey(built.payload)) ||
+             (!explicit.get('orderid') && oldQuote &&
+             (Number(oldQuote.firstPayment)!==Number(built.payload.FirstPayment) ||
+              Number(oldQuote.numberOfPayments)!==Number(built.payload.NumberOfPayments) ||
+-- 
+2.43.0
+
